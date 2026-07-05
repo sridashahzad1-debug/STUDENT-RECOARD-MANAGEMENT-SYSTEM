@@ -4,6 +4,8 @@
 
 #define MAX_STAFF 50
 #define MAX_STUDENTS 100
+#define STAFF_FILE "staff.dat"
+#define STUDENT_FILE "students.dat"
 
 // --- Data Structures ---
 typedef struct {
@@ -26,6 +28,12 @@ int staffCount = 0;
 
 Student studentDb[MAX_STUDENTS];
 int studentCount = 0;
+void saveStudents();
+void loadStudents();
+
+void saveStaff();
+void loadStaff();
+
 
 // --- Mock Data Initialization ---
 void initData() {
@@ -56,6 +64,60 @@ void pressEnter() {
     getchar();
 }
 
+void saveStudents()
+{
+    FILE *fp = fopen(STUDENT_FILE, "wb");
+
+    if(fp == NULL)
+    {
+        printf("Error opening student file!\n");
+        return;
+    }
+
+    fwrite(&studentCount, sizeof(int), 1, fp);
+    fwrite(studentDb, sizeof(Student), studentCount, fp);
+
+    fclose(fp);
+}
+void loadStudents()
+{
+    FILE *fp = fopen(STUDENT_FILE, "rb");
+
+    if(fp == NULL)
+        return;
+
+    fread(&studentCount, sizeof(int), 1, fp);
+    fread(studentDb, sizeof(Student), studentCount, fp);
+
+    fclose(fp);
+}
+void saveStaff()
+{
+    FILE *fp = fopen(STAFF_FILE, "wb");
+
+    if(fp == NULL)
+    {
+        printf("Error opening staff file!\n");
+        return;
+    }
+
+    fwrite(&staffCount, sizeof(int), 1, fp);
+    fwrite(staffDb, sizeof(Staff), staffCount, fp);
+
+    fclose(fp);
+}
+void loadStaff()
+{
+    FILE *fp = fopen(STAFF_FILE, "rb");
+
+    if(fp == NULL)
+        return;
+
+    fread(&staffCount, sizeof(int), 1, fp);
+    fread(staffDb, sizeof(Staff), staffCount, fp);
+
+    fclose(fp);
+}
 // ==========================================
 // 1. ADMIN FUNCTIONS
 // ==========================================
@@ -85,6 +147,7 @@ void adminMenu() {
                     printf("Enter Name: "); scanf(" %[^\n]s", s.name);
                     printf("Enter Role (Teacher/HOD): "); scanf("%s", s.role);
                     staffDb[staffCount++] = s;
+                    saveStaff();
                     printf("Staff added successfully!\n");
                 }
                 pressEnter();
@@ -101,6 +164,7 @@ void adminMenu() {
                                 staffDb[j] = staffDb[j+1];
                             }
                             staffCount--;
+                            saveStaff();
                             printf("Staff deleted successfully!\n");
                             break;
                         }
@@ -119,6 +183,7 @@ void adminMenu() {
                             found = 1;
                             printf("Enter New Name: "); scanf(" %[^\n]s", staffDb[i].name);
                             printf("Enter New Role (Teacher/HOD): "); scanf("%s", staffDb[i].role);
+                            saveStaff();
                             printf("Staff updated successfully!\n");
                             break;
                         }
@@ -190,6 +255,7 @@ void hodMenu() {
                     s.marks = 0.0;     // Initial empty marks
                     s.attendance = 0;   // Initial empty attendance
                     studentDb[studentCount++] = s;
+                    saveStudents();
                     printf("Student record added successfully!\n");
                 }
                 pressEnter();
@@ -206,6 +272,7 @@ void hodMenu() {
                                 studentDb[j] = studentDb[j+1];
                             }
                             studentCount--;
+                            saveStudents();
                             printf("Student deleted successfully!\n");
                             break;
                         }
@@ -224,6 +291,7 @@ void hodMenu() {
                             found = 1;
                             printf("Enter New Name: "); scanf(" %[^\n]s", studentDb[i].name);
                             printf("Enter New Department: "); scanf(" %[^\n]s", studentDb[i].department);
+                            saveStudents();
                             printf("Student updated successfully!\n");
                             break;
                         }
@@ -351,7 +419,9 @@ void teacherMenu() {
                             found = 1;
                             printf("Current Marks: %.2f\n", studentDb[i].marks);
                             printf("Enter New Marks: "); scanf("%f", &studentDb[i].marks);
+                            saveStudents();
                             printf("Marks updated successfully!\n");
+                            saveStudents();
                             break;
                         }
                     }
@@ -368,6 +438,7 @@ void teacherMenu() {
                         if(studentDb[i].id == id) {
                             found = 1;
                             studentDb[i].marks = 0.0; // Resetting to zero represents deleted
+                            saveStudents();
                             printf("Marks cleared to 0.0 successfully!\n");
                             break;
                         }
@@ -464,13 +535,25 @@ void studentMenu() {
 // MAIN GATEWAY LOOPS (LOGIN SIMULATION)
 // ==========================================
 int main() {
-    initData(); // Setup data arrays
+
+    loadStudents();
+    loadStaff();
+
+    // Agar file pehli baar run ho rahi hai
+    if(studentCount == 0 && staffCount == 0)
+    {
+        initData();      // Default records memory mein load karega
+
+        saveStudents();  // students.dat ban jayegi
+        saveStaff();     // staff.dat ban jayegi
+    }
+
     int roleChoice;
 
     while(1) {
         clearScreen();
         printf("=============================================\n");
-        printf("||   STUDENT RECOARD MANAGEMENT SYSTEM APP ||\n");
+        printf("||   STUDENT RECORD MANAGEMENT SYSTEM APP   ||\n");
         printf("=============================================\n");
         printf("Select Your Identity Role:\n");
         printf("1. Admin\n");
@@ -489,25 +572,29 @@ int main() {
 
         switch(roleChoice) {
             case 1:
-                // Simulated login check
                 printf("\nEntering Admin Console...\n");
                 adminMenu();
                 break;
+
             case 2:
                 printf("\nEntering HOD Dashboard...\n");
                 hodMenu();
                 break;
+
             case 3:
                 printf("\nEntering Teacher Dashboard...\n");
                 teacherMenu();
                 break;
+
             case 4:
                 studentMenu();
                 break;
+
             default:
                 printf("Invalid selection!\n");
                 pressEnter();
         }
     }
+
     return 0;
 }
